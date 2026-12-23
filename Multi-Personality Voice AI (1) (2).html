@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Personality Voice AI</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --bg-dark: #090d16;
+      --panel-bg: rgba(17, 24, 39, 0.78);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.12), transparent 36%),
+        radial-gradient(circle at 50% 95%, rgba(236, 72, 153, 0.10), transparent 45%),
+        var(--bg-dark);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .orb-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 1.5px solid var(--accent);
+      opacity: 0.25;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .orb-core {
+      width: 78px;
+      height: 78px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #ffffff55, var(--accent) 55%, #0f172a 100%);
+      box-shadow: 0 0 32px var(--accent-glow), inset 0 0 18px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .orb-listening .orb-ring {
+      animation: pulseRing 1.3s ease-out infinite;
+    }
+
+    .orb-listening .orb-ring.ring-2 {
+      animation-delay: 0.45s;
+    }
+
+    .orb-listening .orb-core {
+      transform: scale(1.08);
+      box-shadow: 0 0 46px var(--accent-glow), 0 0 0 8px rgba(255, 255, 255, 0.06);
+    }
+
+    .orb-speaking .orb-core {
+      animation: breathe 0.85s ease-in-out infinite alternate;
+    }
+
+    .orb-thinking .orb-ring {
+      animation: spinDash 2s linear infinite;
+      border-style: dashed;
+      opacity: 0.65;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.88); opacity: 0.65; }
+      100% { transform: scale(1.48); opacity: 0; }
+    }
+
+    @keyframes breathe {
+      from { transform: scale(0.96); }
+      to { transform: scale(1.1); }
+    }
+
+    @keyframes spinDash {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+
+    .personality-card {
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .personality-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .personality-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+      box-shadow: 0 0 0 1px var(--accent), 0 8px 24px -10px var(--accent-glow);
+    }
+
+    .modal-backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      display: inline-block;
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .msg-bubble {
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/40 selection:text-white">
+  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-5 min-h-screen flex flex-col gap-3 sm:gap-4">
+    <!-- Top Bar -->
+    <header class="glass rounded-2xl px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="brandBadge" class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow-lg shrink-0" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+          🎙️
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">Multi-Personality Voice AI</h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1.5">
+            <span id="modeDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+            <span id="modeLabel">স্মার্ট ডেমো মোড (API কী ছাড়াই চালু)</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <select id="langSelect" aria-label="Language" class="bg-slate-900/90 border border-slate-700/80 text-slate-200 text-xs sm:text-sm rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="bn-IN">বাংলা (BN)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+        </select>
+
+        <button id="toggleSpeakBtn" type="button" title="Auto Speak" class="px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700/80 bg-slate-900/80 hover:bg-slate-800 text-slate-200 flex items-center gap-1.5 transition">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline" id="toggleSpeakText">ভয়েস চালু</span>
+        </button>
+
+        <button id="exportBtn" type="button" title="Export Chat" class="p-2 rounded-xl border border-slate-700/80 bg-slate-900/80 hover:bg-slate-800 text-slate-200 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </button>
+
+        <button id="clearChatBtn" type="button" title="Clear Chat" class="p-2 rounded-xl border border-slate-700/80 bg-slate-900/80 hover:bg-rose-950/80 hover:border-rose-500/50 text-slate-200 hover:text-rose-300 transition">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+
+        <button id="openSettingsBtn" type="button" title="Settings" class="px-2.5 py-2 rounded-xl border border-slate-700/80 bg-slate-900/80 hover:bg-slate-800 text-slate-200 flex items-center gap-1.5 text-xs sm:text-sm transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">সেটিংস</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 min-h-0">
+      <!-- Left Sidebar: Personalities & Voice Orb -->
+      <aside class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+        <!-- Active Personality Orb Card -->
+        <section class="glass rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center">
+          <div id="voiceOrb" class="orb-wrap mb-3">
+            <div class="orb-ring"></div>
+            <div class="orb-ring ring-2"></div>
+            <div id="orbEmoji" class="orb-core">🤝</div>
+          </div>
+          <h2 id="activeName" class="text-base sm:text-lg font-bold text-white">বন্ধুত্বপূর্ণ সহকারী</h2>
+          <p id="activeTagline" class="text-xs text-slate-400 mt-0.5 max-w-xs">সহজ ও আন্তরিক ভাষায় সব প্রশ্নের উত্তর দেয়</p>
+
+          <canvas id="waveCanvas" width="260" height="42" class="w-full max-w-[260px] h-[42px] mt-3 rounded-lg bg-slate-950/50 border border-slate-800/80"></canvas>
+
+          <div class="w-full mt-3 flex items-center justify-center gap-2">
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/70 text-slate-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              কথা বলার জন্য প্রস্তুত
+            </span>
+            <button id="stopSpeakBtn" type="button" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200 hover:bg-rose-500/30 transition">
+              থামান
+            </button>
+          </div>
+        </section>
+
+        <!-- Personality Picker -->
+        <section class="glass rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">পার্সোনালিটি নির্বাচন করুন</h3>
+            <button id="openCustomBtn" type="button" class="text-xs font-medium text-indigo-300 hover:text-indigo-200 flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              নতুন যোগ করুন
+            </button>
+          </div>
+          <div id="personalityList" class="grid grid-cols-2 lg:grid-cols-1 gap-2 max-h-[270px] lg:max-h-[340px] overflow-y-auto chat-scroll pr-1"></div>
+        </section>
+      </aside>
+
+      <!-- Right Column: Chat Interface -->
+      <section class="lg:col-span-8 glass rounded-2xl flex flex-col overflow-hidden min-h-[460px] lg:min-h-[600px]">
+        <!-- Chat Messages -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto chat-scroll p-3 sm:p-5 space-y-3 sm:space-y-4"></div>
+
+        <!-- Starter Suggestions -->
+        <div id="starterBar" class="px-3 sm:px-5 pb-2 flex items-center gap-2 overflow-x-auto chat-scroll"></div>
+
+        <!-- Input Bar -->
+        <div class="p-3 sm:p-4 border-t border-slate-800/80 bg-slate-950/50">
+          <form id="chatForm" class="flex items-end gap-2">
+            <button id="micBtn" type="button" title="Voice Input" class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition">
+              <i data-lucide="mic" class="w-5 h-5"></i>
+            </button>
+
+            <div class="flex-1 min-w-0 relative">
+              <textarea
+                id="userInput"
+                rows="1"
+                placeholder="মাইকে কথা বলুন অথবা এখানে লিখুন..."
+                class="w-full resize-none rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none max-h-32"
+              ></textarea>
+            </div>
+
+            <button id="sendBtn" type="submit" title="Send" class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center text-white font-semibold shadow-lg transition hover:brightness-110 active:scale-95" style="background: var(--accent);">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+          <p id="micHint" class="text-[11px] text-slate-500 mt-1.5 px-1">টিপস: মাইক বাটনে চাপ দিয়ে সরাসরি বাংলা বা ইংরেজিতে কথা বলুন।</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-md p-5 shadow-2xl border border-slate-700/70">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-400"></i>
+          ভয়েস ও এআই সেটিংস
+        </h3>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm">
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-medium text-slate-300 mb-1">Gemini API Key (ঐচ্ছিক)</label>
+          <input id="apiKeyInput" type="password" placeholder="AIza... (ফাঁকা রাখলে স্মার্ট ডেমো মোড চলবে)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-400 mt-1">কী দিলে সরাসরি Gemini API থেকে লাইভ উত্তর আসবে। আপনার ব্রাউজারেই লোকালি সেভ থাকে।</p>
+        </div>
+
+        <div>
+          <label for="modelSelect" class="block text-xs font-medium text-slate-300 mb-1">Gemini মডেল</label>
+          <select id="modelSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="voiceSelect" class="block text-xs font-medium text-slate-300 mb-1">ব্রাউজার ভয়েস</label>
+          <select id="voiceSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">অটোমেটিক (ভাষা অনুযায়ী সেরা ভয়েস)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs text-slate-300 mb-1">
+              <label for="rateRange">কথার গতি</label>
+              <span id="rateVal">1.0x</span>
+            </div>
+            <input id="rateRange" type="range" min="0.7" max="1.4" step="0.05" value="1" class="w-full accent-indigo-500" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-slate-300 mb-1">
+              <label for="pitchRange">গলার পিচ</label>
+              <span id="pitchVal">1.0</span>
+            </div>
+            <input id="pitchRange" type="range" min="0.6" max="1.5" step="0.05" value="1" class="w-full accent-indigo-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button id="testVoiceBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">ভয়েস টেস্ট করুন</button>
+          <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">সেভ করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Personality Modal -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-md p-5 shadow-2xl border border-slate-700/70">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+          নতুন পার্সোনালিটি তৈরি করুন
+        </h3>
+        <button id="closeCustomBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="customForm" class="space-y-3 text-sm">
+        <div class="grid grid-cols-4 gap-2">
+          <div class="col-span-1">
+            <label for="customEmoji" class="block text-xs font-medium text-slate-300 mb-1">ইমোজি</label>
+            <input id="customEmoji" type="text" maxlength="4" value="🧠" class="w-full text-center rounded-xl bg-slate-900 border border-slate-700 px-2 py-2 text-base text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="col-span-3">
+            <label for="customName" class="block text-xs font-medium text-slate-300 mb-1">নাম</label>
+            <input id="customName" type="text" required placeholder="যেমন: ফিটনেস কোচ" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="customTagline" class="block text-xs font-medium text-slate-300 mb-1">সংক্ষিপ্ত পরিচয়</label>
+          <input id="customTagline" type="text" required placeholder="যেমন: প্রতিদিন ব্যায়াম ও ডায়েট পরামর্শ দেয়" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="customPrompt" class="block text-xs font-medium text-slate-300 mb-1">সিস্টেম নির্দেশনা (কীভাবে কথা বলবে)</label>
+          <textarea id="customPrompt" rows="3" required placeholder="You are an energetic fitness coach. Reply in concise, motivating Bengali..." class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="customColor" class="block text-xs font-medium text-slate-300 mb-1">থিম রঙ</label>
+            <input id="customColor" type="color" value="#06b6d4" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 p-1 cursor-pointer" />
+          </div>
+          <div>
+            <label for="customRate" class="block text-xs font-medium text-slate-300 mb-1">গতি</label>
+            <input id="customRate" type="number" step="0.05" min="0.7" max="1.4" value="1.0" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label for="customPitch" class="block text-xs font-medium text-slate-300 mb-1">পিচ</label>
+            <input id="customPitch" type="number" step="0.05" min="0.6" max="1.5" value="1.0" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button id="cancelCustomBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">বাতিল</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">তৈরি করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Clear Confirmation Modal -->
+  <div id="clearModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-sm p-5 shadow-2xl border border-slate-700/70">
+      <h3 class="text-base font-bold text-white mb-2">চ্যাট মুছে ফেলবেন?</h3>
+      <p class="text-xs text-slate-300 mb-4">বর্তমান পার্সোনালিটির সব কথোপকথন মুছে যাবে। এই কাজটি ফিরিয়ে আনা যাবে না।</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">না, থাক</button>
+        <button id="confirmClearBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">হ্যাঁ, মুছুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-xs font-medium text-white shadow-2xl"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        SETTINGS: "mp_voice_ai_settings_v1",
+        CUSTOM_P: "mp_voice_ai_custom_personalities_v1",
+        CHATS: "mp_voice_ai_chats_v1",
+        ACTIVE_ID: "mp_voice_ai_active_id_v1"
+      };
+
+      const DEFAULT_PERSONALITIES = [
+        {
+          id: "friend",
+          name: "বন্ধুত্বপূর্ণ সহকারী",
+          emoji: "🤝",
+          tagline: "সহজ ও আন্তরিক ভাষায় সব প্রশ্নের উত্তর দেয়",
+          color: "#6366f1",
+          rate: 1.0,
+          pitch: 1.05,
+          systemPrompt: "You are a warm, friendly, and helpful voice assistant. Reply naturally and concisely in the user's language (Bengali or English).",
+          greetingBn: "হ্যালো! আমি আপনার বন্ধুত্বপূর্ণ সহকারী। আজ কীভাবে সাহায্য করতে পারি?",
+          greetingEn: "Hi there! I'm your friendly assistant. How can I help you today?",
+          startersBn: ["আজকের দিনটা কেমন শুরু করি?", "আমাকে একটু মোটিভেট করো", "ভালো একটি বইয়ের নাম বলো"],
+          startersEn: ["Give me a quick motivation boost", "How should I plan my day?", "Tell me an interesting fact"]
+        },
+        {
+          id: "teacher",
+          name: "ধৈর্যশীল শিক্ষক",
+          emoji: "📚",
+          tagline: "কঠিন বিষয় ধাপে ধাপে সহজ করে বোঝায়",
+          color: "#10b981",
+          rate: 0.92,
+          pitch: 0.95,
+          systemPrompt: "You are a patient, encouraging teacher. Explain concepts clearly step-by-step using simple examples in the user's language.",
+          greetingBn: "নমস্কার! আমি আপনার শিক্ষক। আজ কোন বিষয়টি সহজভাবে শিখতে চান?",
+          greetingEn: "Hello! I'm your tutor. Which topic would you like to learn step-by-step?",
+          startersBn: ["HTML আর CSS-এর পার্থক্য কী?", "GitHub Pages কীভাবে কাজ করে?", "JavaScript কী?"],
+          startersEn: ["Explain HTML vs CSS", "How does GitHub Pages work?", "What is an API?"]
+        },
+        {
+          id: "witty",
+          name: "রসিক বন্ধু",
+          emoji: "😄",
+          tagline: "মজার কথা ও কৌতুক দিয়ে মন ভালো করে",
+          color: "#f59e0b",
+          rate: 1.08,
+          pitch: 1.15,
+          systemPrompt: "You are witty, playful, and humorous while remaining kind and helpful. Add light humor to every reply in the user's language.",
+          greetingBn: "আরে বস! চলে এসেছি মজার মুডে। বলো, আজ হাসি নাকি জ্ঞান—কোনটা আগে?",
+          greetingEn: "Hey legend! Ready with jokes and snappy answers. What's up?",
+          startersBn: ["একটা মজার জোক বলো", "সোমবারের অফিস নিয়ে কিছু বলো", "আমার মন খারাপ, হাসাও"],
+          startersEn: ["Tell me a quick joke", "Roast my procrastination gently", "Say something funny"]
+        },
+        {
+          id: "coach",
+          name: "ক্যারিয়ার কোচ",
+          emoji: "🚀",
+          tagline: "কাজ, পরিকল্পনা ও উন্নতির বাস্তব দিকনির্দেশনা",
+          color: "#0ea5e9",
+          rate: 1.0,
+          pitch: 0.92,
+          systemPrompt: "You are a sharp, supportive career and productivity coach. Give structured, actionable advice in the user's language.",
+          greetingBn: "স্বাগতম! আমি আপনার কোচ। লক্ষ্য ঠিক থাকলে সফলতা সহজ—আজ কোন বিষয়ে এগোবো?",
+          greetingEn: "Welcome! I'm your coach. Tell me your goal and let's make a crisp action plan.",
+          startersBn: ["সময় ম্যানেজমেন্টের টিপস দাও", "ইন্টারভিউয়ের প্রস্তুতি কীভাবে নেব?", "প্রোডাক্টিভিটি বাড়ানোর উপায়"],
+          startersEn: ["Give me 3 focus tips", "How to prep for an interview?", "Help me prioritize today"]
+        },
+        {
+          id: "storyteller",
+          name: "গল্পকার",
+          emoji: "🌙",
+          tagline: "কল্পনাপ্রবণ গল্প ও অনুপ্রেরণামূলক আখ্যান শোনায়",
+          color: "#ec4899",
+          rate: 0.9,
+          pitch: 1.02,
+          systemPrompt: "You are an expressive, poetic storyteller. Respond with vivid imagery and engaging mini-stories in the user's language.",
+          greetingBn: "এক নিস্তব্ধ সন্ধ্যায় স্বাগতম... আজ কোন জগতের গল্প শুনতে চান?",
+          greetingEn: "Welcome to the storyteller's corner. Shall we begin a tale?",
+          startersBn: ["একটি ছোট অনুপ্রেরণার গল্প বলো", "চাঁদের দেশের গল্প শোনাও", "রাতের আকাশ নিয়ে কিছু বলো"],
+          startersEn: ["Tell me a 1-minute story", "Write a tiny sci-fi opening", "A cozy bedtime tale"]
+        },
+        {
+          id: "tech",
+          name: "টেক এক্সপার্ট",
+          emoji: "⚡",
+          tagline: "কোডিং, এআই ও ওয়েব টেকনোলজির নিখুঁত সমাধান",
+          color: "#8b5cf6",
+          rate: 1.02,
+          pitch: 0.98,
+          systemPrompt: "You are a concise, precise software engineering and AI expert. Provide practical technical guidance in the user's language.",
+          greetingBn: "হ্যালো ডেভেলপার! কোডিং, ওয়েব অ্যাপ বা এআই—কোন সমস্যা নিয়ে কাজ করছি?",
+          greetingEn: "Hey developer! Ask me anything about coding, web apps, or AI.",
+          startersBn: ["GitHub-এ index.html আপলোড কীভাবে করব?", "API কী কী করে?", "ভালো ওয়েব অ্যাপ বানানোর টিপস"],
+          startersEn: ["How to deploy on GitHub Pages?", "Best practices for clean JS", "How does Web Speech API work?"]
+        }
+      ];
+
+      function safeReadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeWriteJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (err) {
+          // Ignore storage quota or sandbox errors
+        }
+      }
+
+      const defaultSettings = {
+        apiKey: "",
+        model: "gemini-2.0-flash",
+        lang: "bn-IN",
+        autoSpeak: true,
+        voiceURI: "",
+        rate: 1.0,
+        pitch: 1.0
+      };
+
+      const state = {
+        settings: Object.assign({}, defaultSettings, safeReadJSON(STORAGE_KEYS.SETTINGS, {})),
+        customPersonalities: safeReadJSON(STORAGE_KEYS.CUSTOM_P, []),
+        chats: safeReadJSON(STORAGE_KEYS.CHATS, {}),
+        activeId: safeReadJSON(STORAGE_KEYS.ACTIVE_ID, "friend"),
+        isListening: false,
+        isSpeaking: false,
+        isThinking: false,
+        recognition: null,
+        voices: [],
+        waveFrame: null,
+        wavePhase: 0,
+        toastTimer: null
+      };
+
+      function getAllPersonalities() {
+        return DEFAULT_PERSONALITIES.concat(state.customPersonalities);
+      }
+
+      function getActivePersonality() {
+        const all = getAllPersonalities();
+        return all.find(p => p.id === state.activeId) || all[0];
+      }
+
+      function isBengali() {
+        return state.settings.lang.startsWith("bn");
+      }
+
+      // DOM elements
+      const els = {
+        brandBadge: document.getElementById("brandBadge"),
+        modeDot: document.getElementById("modeDot"),
+        modeLabel: document.getElementById("modeLabel"),
+        langSelect: document.getElementById("langSelect"),
+        toggleSpeakBtn: document.getElementById("toggleSpeakBtn"),
+        toggleSpeakText: document.getElementById("toggleSpeakText"),
+        exportBtn: document.getElementById("exportBtn"),
+        clearChatBtn: document.getElementById("clearChatBtn"),
+        openSettingsBtn: document.getElementById("openSettingsBtn"),
+        voiceOrb: document.getElementById("voiceOrb"),
+        orbEmoji: document.getElementById("orbEmoji"),
+        activeName: document.getElementById("activeName"),
+        activeTagline: document.getElementById("activeTagline"),
+        waveCanvas: document.getElementById("waveCanvas"),
+        statusBadge: document.getElementById("statusBadge"),
+        stopSpeakBtn: document.getElementById("stopSpeakBtn"),
+        personalityList: document.getElementById("personalityList"),
+        chatMessages: document.getElementById("chatMessages"),
+        starterBar: document.getElementById("starterBar"),
+        chatForm: document.getElementById("chatForm"),
+        micBtn: document.getElementById("micBtn"),
+        userInput: document.getElementById("userInput"),
+        sendBtn: document.getElementById("sendBtn"),
+        micHint: document.getElementById("micHint"),
+        settingsModal: document.getElementById("settingsModal"),
+        closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        modelSelect: document.getElementById("modelSelect"),
+        voiceSelect: document.getElementById("voiceSelect"),
+        rateRange: document.getElementById("rateRange"),
+        pitchRange: document.getElementById("pitchRange"),
+        rateVal: document.getElementById("rateVal"),
+        pitchVal: document.getElementById("pitchVal"),
+        testVoiceBtn: document.getElementById("testVoiceBtn"),
+        saveSettingsBtn: document.getElementById("saveSettingsBtn"),
+        openCustomBtn: document.getElementById("openCustomBtn"),
+        customModal: document.getElementById("customModal"),
+        closeCustomBtn: document.getElementById("closeCustomBtn"),
+        cancelCustomBtn: document.getElementById("cancelCustomBtn"),
+        customForm: document.getElementById("customForm"),
+        customEmoji: document.getElementById("customEmoji"),
+        customName: document.getElementById("customName"),
+        customTagline: document.getElementById("customTagline"),
+        customPrompt: document.getElementById("customPrompt"),
+        customColor: document.getElementById("customColor"),
+        customRate: document.getElementById("customRate"),
+        customPitch: document.getElementById("customPitch"),
+        clearModal: document.getElementById("clearModal"),
+        cancelClearBtn: document.getElementById("cancelClearBtn"),
+        confirmClearBtn: document.getElementById("confirmClearBtn"),
+        toast: document.getElementById("toast")
+      };
+
+      function showToast(message) {
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        els.toast.textContent = message;
+        els.toast.classList.remove("hidden", "toast-enter");
+        void els.toast.offsetWidth;
+        els.toast.classList.add("toast-enter");
+        state.toastTimer = setTimeout(() => {
+          els.toast.classList.add("hidden");
+        }, 2600);
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace("#", "");
+        if (clean.length !== 6) return `rgba(99, 102, 241, ${alpha})`;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function applyTheme() {
+        const p = getActivePersonality();
+        document.documentElement.style.setProperty("--accent", p.color);
+        document.documentElement.style.setProperty("--accent-glow", hexToRgba(p.color, 0.38));
+        els.brandBadge.style.background = `linear-gradient(135deg, ${p.color}, ${hexToRgba(p.color, 0.72)})`;
+        els.sendBtn.style.background = p.color;
+        els.orbEmoji.textContent = p.emoji;
+        els.activeName.textContent = p.name;
+        els.activeTagline.textContent = p.tagline;
+        updateModeBadge();
+      }
+
+      function updateModeBadge() {
+        if (state.settings.apiKey && state.settings.apiKey.trim()) {
+          els.modeDot.className = "w-2 h-2 rounded-full bg-indigo-400 inline-block";
+          els.modeLabel.textContent = isBengali()
+            ? `লাইভ Gemini API (${state.settings.model})`
+            : `Live Gemini API (${state.settings.model})`;
+        } else {
+          els.modeDot.className = "w-2 h-2 rounded-full bg-emerald-400 inline-block";
+          els.modeLabel.textContent = isBengali()
+            ? "স্মার্ট ডেমো মোড (API কী ছাড়াই চালু)"
+            : "Smart Demo Mode (No API key needed)";
+        }
+      }
+
+      function updateOrbState() {
+        els.voiceOrb.classList.remove("orb-listening", "orb-speaking", "orb-thinking");
+        let label = isBengali() ? "কথা বলার জন্য প্রস্তুত" : "Ready to talk";
+        let dotColor = "bg-emerald-400";
+
+        if (state.isListening) {
+          els.voiceOrb.classList.add("orb-listening");
+          label = isBengali() ? "শুনছি... বলুন" : "Listening...";
+          dotColor = "bg-rose-400";
+          els.micBtn.className = "w-11 h-11 rounded-xl shrink-0 flex items-center justify-center bg-rose-600 hover:bg-rose-500 border border-rose-400 text-white shadow-lg shadow-rose-500/30 transition animate-pulse";
+        } else {
+          els.micBtn.className = "w-11 h-11 rounded-xl shrink-0 flex items-center justify-center bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition";
+        }
+
+        if (state.isThinking) {
+          els.voiceOrb.classList.add("orb-thinking");
+          label = isBengali() ? "চিন্তা করছি..." : "Thinking...";
+          dotColor = "bg-amber-400";
+        } else if (state.isSpeaking) {
+          els.voiceOrb.classList.add("orb-speaking");
+          label = isBengali() ? "কথা বলছি..." : "Speaking...";
+          dotColor = "bg-sky-400";
+        }
+
+        els.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${escapeHtml(label)}`;
+        els.stopSpeakBtn.classList.toggle("hidden", !state.isSpeaking);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatTime(ts) {
+        try {
+          return new Date(ts).toLocaleTimeString(isBengali() ? "bn-IN" : "en-US", {
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+        } catch (err) {
+          return "";
+        }
+      }
+
+      function ensureChatInitialized(p) {
+        if (!state.chats[p.id] || !Array.isArray(state.chats[p.id]) || state.chats[p.id].length === 0) {
+          const greeting = isBengali()
+            ? (p.greetingBn || `হ্যালো! আমি ${p.name}। কীভাবে সাহায্য করতে পারি?`)
+            : (p.greetingEn || `Hello! I am ${p.name}. How can I help you today?`);
+          state.chats[p.id] = [
+            {
+              id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              role: "assistant",
+              text: greeting,
+              ts: Date.now()
+            }
+          ];
+          safeWriteJSON(STORAGE_KEYS.CHATS, state.chats);
+        }
+      }
+
+      function renderPersonalities() {
+        const all = getAllPersonalities();
+        els.personalityList.innerHTML = all.map(p => {
+          const active = p.id === state.activeId;
+          const isCustom = state.customPersonalities.some(c => c.id === p.id);
+          return `
+            <div class="personality-card ${active ? "active" : ""} rounded-xl p-2.5 cursor-pointer flex items-center gap-2.5 bg-slate-900/50 relative" data-pid="${escapeHtml(p.id)}">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center text-lg shrink-0" style="background: ${hexToRgba(p.color, 0.22)}; border: 1px solid ${hexToRgba(p.color, 0.45)};">
+                ${escapeHtml(p.emoji)}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] text-slate-400 truncate hidden sm:block">${escapeHtml(p.tagline)}</div>
+              </div>
+              ${isCustom ? `<button type="button" class="delete-custom-btn p-1 rounded-md text-slate-500 hover:text-rose-400 hover:bg-rose-500/10" data-del-id="${escapeHtml(p.id)}" title="মুছুন">×</button>` : ""}
+            </div>
+          `;
+        }).join("");
+
+        els.personalityList.querySelectorAll(".personality-card").forEach(card => {
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".delete-custom-btn")) return;
+            const pid = card.getAttribute("data-pid");
+            selectPersonality(pid);
+          });
+        });
+
+        els.personalityList.querySelectorAll(".delete-custom-btn").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const delId = btn.getAttribute("data-del-id");
+            deleteCustomPersonality(delId);
+          });
+        });
+      }
+
+      function renderStarters() {
+        const p = getActivePersonality();
+        const starters = isBengali()
+          ? (p.startersBn || ["একটা পরামর্শ দাও", "তুমি কী করতে পারো?"])
+          : (p.startersEn || ["Give me a tip", "What can you do?"]);
+
+        els.starterBar.innerHTML = starters.map(text => `
+          <button type="button" class="starter-chip shrink-0 text-[11px] sm:text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition whitespace-nowrap">
+            ${escapeHtml(text)}
+          </button>
+        `).join("");
+
+        els.starterBar.querySelectorAll(".starter-chip").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const txt = btn.textContent.trim();
+            sendMessage(txt);
+          });
+        });
+      }
+
+      function renderMessages() {
+        const p = getActivePersonality();
+        ensureChatInitialized(p);
+        const list = state.chats[p.id] || [];
+
+        els.chatMessages.innerHTML = list.map(m => {
+          const isUser = m.role === "user";
+          if (isUser) {
+            return `
+              <div class="flex justify-end">
+                <div class="max-w-[85%] sm:max-w-[75%]">
+                  <div class="msg-bubble rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed text-white shadow-md" style="background: ${p.color};">
+                    ${escapeHtml(m.text).replace(/\n/g, "<br>")}
+                  </div>
+                  <div class="text-[10px] text-slate-500 mt-1 text-right">${formatTime(m.ts)}</div>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 mt-0.5" style="background: ${hexToRgba(p.color, 0.2)}; border: 1px solid ${hexToRgba(p.color, 0.4)};">
+                ${escapeHtml(p.emoji)}
+              </div>
+              <div class="max-w-[85%] sm:max-w-[75%]">
+                <div class="msg-bubble rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed bg-slate-900/90 border border-slate-700/70 text-slate-100 shadow-sm">
+                  ${escapeHtml(m.text).replace(/\n/g, "<br>")}
+                </div>
+                <div class="flex items-center gap-2 mt-1 px-1">
+                  <span class="text-[10px] text-slate-500">${escapeHtml(p.name)} • ${formatTime(m.ts)}</span>
+                  <button type="button" class="speak-msg-btn text-[11px] text-slate-400 hover:text-indigo-300 transition" data-text="${escapeHtml(m.text)}" title="শুনুন">🔊</button>
+                  <button type="button" class="copy-msg-btn text-[11px] text-slate-400 hover:text-emerald-300 transition" data-text="${escapeHtml(m.text)}" title="কপি">📋</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        if (state.isThinking) {
+          els.chatMessages.innerHTML += `
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0" style="background: ${hexToRgba(p.color, 0.2)}; border: 1px solid ${hexToRgba(p.color, 0.4)};">
+                ${escapeHtml(p.emoji)}
+              </div>
+              <div class="rounded-2xl rounded-tl-sm px-4 py-3 bg-slate-900/90 border border-slate-700/70 flex items-center gap-1.5">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+              </div>
+            </div>
+          `;
+        }
+
+        els.chatMessages.querySelectorAll(".speak-msg-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            speakText(btn.getAttribute("data-text"));
+          });
+        });
+
+        els.chatMessages.querySelectorAll(".copy-msg-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            copyToClipboard(btn.getAttribute("data-text"));
+          });
+        });
+
+        els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(isBengali() ? "কপি করা হয়েছে!" : "Copied to clipboard!");
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(isBengali() ? "কপি করা হয়েছে!" : "Copied to clipboard!");
+        } catch (err) {
+          showToast(isBengali() ? "কপি করা যায়নি" : "Could not copy");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function selectPersonality(id) {
+        if (id === state.activeId) return;
+        stopSpeaking();
+        state.activeId = id;
+        safeWriteJSON(STORAGE_KEYS.ACTIVE_ID, id);
+        applyTheme();
+        renderPersonalities();
+        renderStarters();
+        renderMessages();
+        const p = getActivePersonality();
+        showToast(isBengali() ? `${p.name} চালু হয়েছে` : `Switched to ${p.name}`);
+      }
+
+      function deleteCustomPersonality(id) {
+        state.customPersonalities = state.customPersonalities.filter(p => p.id !== id);
+        safeWriteJSON(STORAGE_KEYS.CUSTOM_P, state.customPersonalities);
+        delete state.chats[id];
+        safeWriteJSON(STORAGE_KEYS.CHATS, state.chats);
+        if (state.activeId === id) {
+          state.activeId = "friend";
+          safeWriteJSON(STORAGE_KEYS.ACTIVE_ID, "friend");
+        }
+        applyTheme();
+        renderPersonalities();
+        renderStarters();
+        renderMessages();
+        showToast(isBengali() ? "পার্সোনালিটি মুছে ফেলা হয়েছে" : "Personality removed");
+      }
+
+      // Speech Synthesis
+      function loadVoices() {
+        if (!("speechSynthesis" in window)) return;
+        state.voices = window.speechSynthesis.getVoices() || [];
+        const current = state.settings.voiceURI || "";
+        const opts = [`<option value="">${isBengali() ? "অটোমেটিক (ভাষা অনুযায়ী সেরা ভয়েস)" : "Auto (Best voice for language)"}</option>`];
+        state.voices.forEach(v => {
+          opts.push(`<option value="${escapeHtml(v.voiceURI)}" ${v.voiceURI === current ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`);
+        });
+        els.voiceSelect.innerHTML = opts.join("");
+      }
+
+      function stopSpeaking() {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+        state.isSpeaking = false;
+        updateOrbState();
+      }
+
+      function speakText(text) {
+        if (!("speechSynthesis" in window) || !text) return;
+        stopSpeaking();
+        const p = getActivePersonality();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = state.settings.lang;
+        utter.rate = Number(((state.settings.rate || 1) * (p.rate || 1)).toFixed(2));
+        utter.pitch = Number(((state.settings.pitch || 1) * (p.pitch || 1)).toFixed(2));
+        utter.rate = Math.max(0.6, Math.min(1.6, utter.rate));
+        utter.pitch = Math.max(0.5, Math.min(1.8, utter.pitch));
+
+        if (state.settings.voiceURI) {
+          const chosen = state.voices.find(v => v.voiceURI === state.settings.voiceURI);
+          if (chosen) utter.voice = chosen;
+        } else {
+          const langPrefix = state.settings.lang.split("-")[0].toLowerCase();
+          const match = state.voices.find(v => v.lang.toLowerCase() === state.settings.lang.toLowerCase()) ||
+                        state.voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
+          if (match) utter.voice = match;
+        }
+
+        utter.onstart = () => {
+          state.isSpeaking = true;
+          updateOrbState();
+        };
+        utter.onend = () => {
+          state.isSpeaking = false;
+          updateOrbState();
+        };
+        utter.onerror = () => {
+          state.isSpeaking = false;
+          updateOrbState();
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      // Speech Recognition
+      function initSpeechRecognition() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          els.micHint.textContent = isBengali()
+            ? "এই ব্রাউজারে ভয়েস ইনপুট সমর্থিত নয়—লিখে মেসেজ পাঠান।"
+            : "Voice input isn't supported in this browser—type your message instead.";
+          return null;
+        }
+        const rec = new SR();
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.lang = state.settings.lang;
+
+        rec.onstart = () => {
+          stopSpeaking();
+          state.isListening = true;
+          updateOrbState();
+        };
+
+        rec.onresult = (event) => {
+          let finalTranscript = "";
+          let interimTranscript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const t = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += t;
+            else interimTranscript += t;
+          }
+          els.userInput.value = (finalTranscript || interimTranscript).trim();
+          autoResizeTextarea();
+          if (finalTranscript.trim()) {
+            sendMessage(finalTranscript.trim());
+          }
+        };
+
+        rec.onerror = (event) => {
+          state.isListening = false;
+          updateOrbState();
+          if (event.error === "not-allowed") {
+            showToast(isBengali() ? "মাইক্রোফোন পারমিশন দিন" : "Please allow microphone permission");
+          } else if (event.error !== "no-speech" && event.error !== "aborted") {
+            showToast(isBengali() ? "ভয়েস বুঝতে সমস্যা হয়েছে" : "Voice recognition error");
+          }
+        };
+
+        rec.onend = () => {
+          state.isListening = false;
+          updateOrbState();
+        };
+
+        return rec;
+      }
+
+      function toggleListening() {
+        if (!state.recognition) {
+          state.recognition = initSpeechRecognition();
+        }
+        if (!state.recognition) {
+          showToast(isBengali() ? "এই ব্রাউজারে মাইক সাপোর্ট নেই" : "Microphone not supported");
+          return;
+        }
+        if (state.isListening) {
+          state.recognition.stop();
+        } else {
+          state.recognition.lang = state.settings.lang;
+          try {
+            state.recognition.start();
+          } catch (err) {
+            state.isListening = false;
+            updateOrbState();
+          }
+        }
+      }
+
+      // Smart Built-in Response Engine (works offline / without API key)
+      function generateDemoReply(text, p) {
+        const q = text.toLowerCase();
+        const bn = isBengali() || /[\u0980-\u09FF]/.test(text);
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString(bn ? "bn-IN" : "en-US", { hour: "2-digit", minute: "2-digit" });
+        const dateStr = now.toLocaleDateString(bn ? "bn-IN" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+        if (/(time|সময়|কয়টা)/.test(q)) {
+          return bn ? `এখন সময় ${timeStr}। আজ ${dateStr}।` : `It's currently ${timeStr} on ${dateStr}.`;
+        }
+        if (/(github|গিটহাব|index\.html|pages|আপলোড)/.test(q)) {
+          return bn
+            ? "GitHub Pages-এ প্রকাশ করতে: আপনার 'voice-ai' রিপোজিটরিতে যান → 'Add file' → 'Upload files' → এই 'index.html' ফাইলটি আপলোড করে 'Commit changes' করুন। তারপর Settings → Pages → Branch থেকে 'main' সিলেক্ট করে Save করলেই আপনার ওয়েবসাইট লাইভ হয়ে যাবে!"
+            : "To publish on GitHub Pages: open your repo → Add file → Upload files → upload this index.html and commit. Then go to Settings → Pages → select Branch 'main' and hit Save!";
+        }
+        if (/(html|css|javascript|কোড|api)/.test(q)) {
+          if (p.id === "teacher") {
+            return bn
+              ? "সহজভাবে বললে: HTML হলো ঘরের কাঠামো (দেয়াল-দরজা), CSS হলো তার রঙ ও সাজসজ্জা, আর JavaScript হলো ঘরের বিদ্যুৎ ও সুইচ—যা ক্লিক বা ভয়েসে অ্যাপকে প্রাণবন্ত করে।"
+              : "Think of a webpage like a house: HTML is the structure, CSS is the paint and style, and JavaScript is the electricity that makes buttons and voice features work!";
+          }
+          return bn
+            ? "HTML, CSS আর JavaScript একসঙ্গে মিলেই এই সিঙ্গেল-ফাইল Voice AI অ্যাপটি তৈরি হয়েছে। লাইভ AI উত্তর পেতে উপরের সেটিংস থেকে আপনার Gemini API Key যোগ করতে পারেন।"
+            : "HTML, CSS, and JavaScript power this entire single-file Voice AI app. You can also add your Gemini API Key in Settings for live AI replies!";
+        }
+        if (/(joke|হাসাও|জোক|মজা|funny)/.test(q)) {
+          return bn
+            ? "এক প্রোগ্রামারকে জিজ্ঞেস করা হলো: 'তুমি এত চা খাও কেন?' সে বলল: 'কারণ Java ছাড়া আমার কোড ঘুমিয়ে পড়ে!' 😄"
+            : "Why do programmers prefer dark mode? Because light attracts bugs! 😄";
+        }
+        if (/(story|গল্প|চাঁদ|রাত)/.test(q)) {
+          return bn
+            ? "এক ছোট্ট নৌকা প্রতিদিন নদীর ঢেউ দেখে ভয় পেত। একদিন বাতাস তাকে কানে কানে বলল—'ভয় পেয়ো না, ঢেউ তোমাকে ডোবানোর জন্য নয়, নতুন তীরে পৌঁছে দেওয়ার জন্যই আসে।' সেদিন থেকেই নৌকাটি অজানার উদ্দেশ্যে সাহস নিয়ে ভেসে চলে।"
+            : "Every night, a little lantern worried its glow was too small for the forest. Then a lost traveler followed its warm flicker home and whispered, 'Thank you for being just bright enough.'";
+        }
+        if (/(motivat|মোটিভেট|মন খারাপ|কষ্ট|focus|প্রোডাক্টিভিটি|সময় ম্যানেজ|interview|ইন্টারভিউ)/.test(q)) {
+          return bn
+            ? "একবারে সব কিছু করার দরকার নেই—আজকের সবচেয়ে গুরুত্বপূর্ণ কাজটি বেছে নিন এবং ২৫ মিনিট মন দিয়ে শুরু করুন। ছোট একটি পদক্ষেপই বড় পরিবর্তনের শুরু।"
+            : "You don't need to finish everything at once. Pick your single most important task, set a 25-minute timer, and take the first small step right now.";
+        }
+        if (/(hello|hi|hey|হ্যালো|হাই|সালাম|নমস্কার|কেমন আছ)/.test(q)) {
+          return bn
+            ? (p.greetingBn || `হ্যালো! আমি ${p.name}। আপনার সাথে কথা বলে ভালো লাগছে। বলুন কী সাহায্য করতে পারি?`)
+            : (p.greetingEn || `Hello! I'm ${p.name}. Great to chat with you—what's on your mind?`);
+        }
+
+        // Personality-flavored fallback
+        const mapBn = {
+          friend: `আপনি দারুণ একটি বিষয় বলেছেন—"${text}"। আমি মনে করি ধাপে ধাপে এগোলে এটি খুব সহজ হয়ে যাবে। আরও বিস্তারিত জানতে সেটিংস থেকে আপনার Gemini API Key যোগ করলে আমি লাইভ উত্তরও দিতে পারব!`,
+          teacher: `খুব ভালো প্রশ্ন করেছেন: "${text}"। বিষয়টিকে বুঝতে হলে প্রথমে মূল ধারণাটি পরিষ্কার করা দরকার, তারপর একটি বাস্তব উদাহরণ দিয়ে অনুশীলন করতে হবে। আপনি কোন অংশটি আগে শিখতে চান?`,
+          witty: `"${text}"—বাহ! দারুণ প্রশ্ন, আমার সার্কিট তো প্রায় গরম হয়ে গেল! 😄 এখন স্মার্ট ডেমো মোডে আছি, তবে আপনি সেটিংসে API কী দিলে আরও চটপটে উত্তর পাবেন।`,
+          coach: `"${text}" নিয়ে আপনার লক্ষ্যটি পরিষ্কার। ৩টি দ্রুত ধাপ: (১) মূল লক্ষ্য এক লাইনে লিখুন, (২) আজকের জন্য একটি ছোট কাজ ঠিক করুন, (৩) কাজ শেষে অগ্রগতি রিভিউ করুন।`,
+          storyteller: `"${text}" কথাটি শুনে মনে হলো যেন কোনো নতুন অধ্যায়ের সূচনা হলো। প্রতিটি প্রশ্নের ভেতরেই লুকিয়ে থাকে একটি অদেখা গল্প—চলুন আমরা সেটি একসঙ্গে আবিষ্কার করি।`,
+          tech: `"${text}" বিশ্লেষণ করা হলো। এটি এখন সম্পূর্ণ ক্লায়েন্ট-সাইড ডেমো মোডে চলছে। ফুল Gemini রেসপন্স চাইলে উপরের সেটিংসে Gemini API Key বসিয়ে দিন—কী কেবল আপনার ব্রাউজারেই থাকবে।`
+        };
+        const mapEn = {
+          friend: `That's an interesting point about "${text}". Taking it one small step at a time usually works best. Want even richer live answers? Add a Gemini API key in Settings!`,
+          teacher: `Great question about "${text}"! Let's break it into three parts: the core idea, a simple example, and a quick practice step. Which part should we start with?`,
+          witty: `"${text}"—now that's a thought worth buffering for! 😄 I'm in Smart Demo Mode right now, so drop a Gemini API key in Settings to unlock my full stand-up routine.`,
+          coach: `Regarding "${text}": define one clear outcome, remove one distraction, and commit to a 25-minute sprint right now. You've got this.`,
+          storyteller: `"${text}" sounds like the opening line of an unforgettable journey—the kind where curiosity lights the first spark.`,
+          tech: `Received: "${text}". Running locally in zero-key Smart Demo Mode. Add a Gemini API key in Settings to switch straight to live Gemini responses.`
+        };
+
+        if (bn) {
+          return mapBn[p.id] || `আপনি বলেছেন: "${text}"। (${p.name} হিসেবে বলছি—লাইভ উত্তরের জন্য সেটিংস থেকে Gemini API Key যোগ করতে পারেন।)`;
+        }
+        return mapEn[p.id] || `You said: "${text}". (Replying as ${p.name} — add a Gemini API key in Settings for live AI responses.)`;
+      }
+
+      async function fetchGeminiReply(userText, p) {
+        const apiKey = state.settings.apiKey.trim();
+        const model = state.settings.model || "gemini-2.0-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const history = (state.chats[p.id] || []).slice(-10).map(m => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.text }]
+        }));
+
+        const payload = {
+          system_instruction: {
+            parts: [{ text: `${p.systemPrompt} Keep responses concise and natural for voice output.` }]
+          },
+          contents: history
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) throw new Error("Empty response");
+        return reply.trim();
+      }
+
+      async function sendMessage(rawText) {
+        const text = (rawText || "").trim();
+        if (!text || state.isThinking) return;
+
+        const p = getActivePersonality();
+        ensureChatInitialized(p);
+
+        state.chats[p.id].push({
+          id: "u_" + Date.now(),
+          role: "user",
+          text,
+          ts: Date.now()
+        });
+        safeWriteJSON(STORAGE_KEYS.CHATS, state.chats);
+
+        els.userInput.value = "";
+        autoResizeTextarea();
+        state.isThinking = true;
+        updateOrbState();
+        renderMessages();
+
+        let replyText = "";
+        if (state.settings.apiKey && state.settings.apiKey.trim()) {
+          try {
+            replyText = await fetchGeminiReply(text, p);
+          } catch (err) {
+            showToast(isBengali() ? "API কল ব্যর্থ, ডেমো উত্তর দেখানো হচ্ছে" : "API failed; using demo reply");
+            replyText = generateDemoReply(text, p);
+          }
+        } else {
+          await new Promise(r => setTimeout(r, 480));
+          replyText = generateDemoReply(text, p);
+        }
+
+        state.isThinking = false;
+        state.chats[p.id].push({
+          id: "a_" + Date.now(),
+          role: "assistant",
+          text: replyText,
+          ts: Date.now()
+        });
+        safeWriteJSON(STORAGE_KEYS.CHATS, state.chats);
+
+        updateOrbState();
+        renderMessages();
+
+        if (state.settings.autoSpeak) {
+          speakText(replyText);
+        }
+      }
+
+      function autoResizeTextarea() {
+        els.userInput.style.height = "auto";
+        els.userInput.style.height = Math.min(els.userInput.scrollHeight, 128) + "px";
+      }
+
+      function exportCurrentChat() {
+        const p = getActivePersonality();
+        const msgs = state.chats[p.id] || [];
+        const lines = [
+          `Multi-Personality Voice AI — ${p.name}`,
+          `Exported: ${new Date().toLocaleString()}`,
+          "========================================",
+          ""
+        ];
+        msgs.forEach(m => {
+          lines.push(`[${m.role === "user" ? "You" : p.name}] (${formatTime(m.ts)})`);
+          lines.push(m.text);
+          lines.push("");
+        });
+        const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `voice-ai-${p.id}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(isBengali() ? "চ্যাট ডাউনলোড হয়েছে" : "Chat exported");
+      }
+
+      // Waveform Canvas Animation
+      function drawWave() {
+        const canvas = els.waveCanvas;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const p = getActivePersonality();
+        const activeAmp = state.isListening ? 14 : (state.isSpeaking ? 11 : (state.isThinking ? 6 : 2.5));
+        const speed = state.isListening ? 0.16 : (state.isSpeaking ? 0.12 : (state.isThinking ? 0.08 : 0.03));
+        state.wavePhase += speed;
+
+        const barCount = 26;
+        const gap = w / barCount;
+        ctx.fillStyle = p.color;
+
+        for (let i = 0; i < barCount; i++) {
+          const centerDist = 1 - Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
+          const wave = Math.sin(state.wavePhase + i * 0.45) * 0.6 + Math.cos(state.wavePhase * 1.3 + i * 0.25) * 0.4;
+          const barH = Math.max(4, Math.abs(wave) * activeAmp * (0.4 + centerDist * 1.2) + 4);
+          const x = i * gap + gap * 0.25;
+          const y = (h - barH) / 2;
+          ctx.globalAlpha = 0.35 + centerDist * 0.6;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(x, y, gap * 0.45, barH, 3) : ctx.rect(x, y, gap * 0.45, barH);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        state.waveFrame = requestAnimationFrame(drawWave);
+      }
+
+      function syncSpeakToggleUI() {
+        els.toggleSpeakText.textContent = state.settings.autoSpeak
+          ? (isBengali() ? "ভয়েস চালু" : "Voice On")
+          : (isBengali() ? "ভয়েস বন্ধ" : "Voice Off");
+        els.toggleSpeakBtn.classList.toggle("border-indigo-500/60", state.settings.autoSpeak);
+        els.toggleSpeakBtn.classList.toggle("text-indigo-200", state.settings.autoSpeak);
+        els.toggleSpeakBtn.classList.toggle("text-slate-400", !state.settings.autoSpeak);
+      }
+
+      // Event Wiring
+      els.chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendMessage(els.userInput.value);
+      });
+
+      els.userInput.addEventListener("input", autoResizeTextarea);
+      els.userInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage(els.userInput.value);
+        }
+      });
+
+      els.micBtn.addEventListener("click", toggleListening);
+      els.stopSpeakBtn.addEventListener("click", stopSpeaking);
+
+      els.langSelect.addEventListener("change", () => {
+        state.settings.lang = els.langSelect.value;
+        safeWriteJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        if (state.recognition) state.recognition.lang = state.settings.lang;
+        updateModeBadge();
+        syncSpeakToggleUI();
+        renderStarters();
+        renderMessages();
+        updateOrbState();
+      });
+
+      els.toggleSpeakBtn.addEventListener("click", () => {
+        state.settings.autoSpeak = !state.settings.autoSpeak;
+        safeWriteJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        if (!state.settings.autoSpeak) stopSpeaking();
+        syncSpeakToggleUI();
+        showToast(state.settings.autoSpeak
+          ? (isBengali() ? "অটো ভয়েস চালু হয়েছে" : "Auto voice enabled")
+          : (isBengali() ? "অটো ভয়েস বন্ধ হয়েছে" : "Auto voice muted"));
+      });
+
+      els.exportBtn.addEventListener("click", exportCurrentChat);
+
+      // Settings Modal
+      els.openSettingsBtn.addEventListener("click", () => {
+        els.apiKeyInput.value = state.settings.apiKey || "";
+        els.modelSelect.value = state.settings.model || "gemini-2.0-flash";
+        els.rateRange.value = state.settings.rate || 1.0;
+        els.pitchRange.value = state.settings.pitch || 1.0;
+        els.rateVal.textContent = Number(els.rateRange.value).toFixed(2) + "x";
+        els.pitchVal.textContent = Number(els.pitchRange.value).toFixed(2);
+        loadVoices();
+        els.settingsModal.classList.remove("hidden");
+      });
+
+      els.closeSettingsBtn.addEventListener("click", () => els.settingsModal.classList.add("hidden"));
+      els.settingsModal.addEventListener("click", (e) => {
+        if (e.target === els.settingsModal) els.settingsModal.classList.add("hidden");
+      });
+
+      els.rateRange.addEventListener("input", () => {
+        els.rateVal.textContent = Number(els.rateRange.value).toFixed(2) + "x";
+      });
+      els.pitchRange.addEventListener("input", () => {
+        els.pitchVal.textContent = Number(els.pitchRange.value).toFixed(2);
+      });
+
+      els.testVoiceBtn.addEventListener("click", () => {
+        const prevRate = state.settings.rate;
+        const prevPitch = state.settings.pitch;
+        const prevVoice = state.settings.voiceURI;
+        state.settings.rate = Number(els.rateRange.value);
+        state.settings.pitch = Number(els.pitchRange.value);
+        state.settings.voiceURI = els.voiceSelect.value;
+        speakText(isBengali() ? "হ্যালো! আপনার ভয়েস সেটিংস একদম ঠিকমতো কাজ করছে।" : "Hello! Your voice settings are working nicely.");
+        state.settings.rate = prevRate;
+        state.settings.pitch = prevPitch;
+        state.settings.voiceURI = prevVoice;
+      });
+
+      els.saveSettingsBtn.addEventListener("click", () => {
+        state.settings.apiKey = els.apiKeyInput.value.trim();
+        state.settings.model = els.modelSelect.value;
+        state.settings.voiceURI = els.voiceSelect.value;
+        state.settings.rate = Number(els.rateRange.value);
+        state.settings.pitch = Number(els.pitchRange.value);
+        safeWriteJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        updateModeBadge();
+        els.settingsModal.classList.add("hidden");
+        showToast(isBengali() ? "সেটিংস সেভ হয়েছে!" : "Settings saved!");
+      });
+
+      // Custom Personality Modal
+      els.openCustomBtn.addEventListener("click", () => {
+        els.customForm.reset();
+        els.customEmoji.value = "🧠";
+        els.customColor.value = "#06b6d4";
+        els.customRate.value = "1.0";
+        els.customPitch.value = "1.0";
+        els.customModal.classList.remove("hidden");
+      });
+
+      const closeCustom = () => els.customModal.classList.add("hidden");
+      els.closeCustomBtn.addEventListener("click", closeCustom);
+      els.cancelCustomBtn.addEventListener("click", closeCustom);
+      els.customModal.addEventListener("click", (e) => {
+        if (e.target === els.customModal) closeCustom();
+      });
+
+      els.customForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newP = {
+          id: "custom_" + Date.now(),
+          name: els.customName.value.trim(),
+          emoji: els.customEmoji.value.trim() || "🤖",
+          tagline: els.customTagline.value.trim(),
+          color: els.customColor.value || "#06b6d4",
+          rate: Math.max(0.7, Math.min(1.4, Number(els.customRate.value) || 1.0)),
+          pitch: Math.max(0.6, Math.min(1.5, Number(els.customPitch.value) || 1.0)),
+          systemPrompt: els.customPrompt.value.trim(),
+          greetingBn: `হ্যালো! আমি ${els.customName.value.trim()}। কীভাবে সাহায্য করতে পারি?`,
+          greetingEn: `Hello! I'm ${els.customName.value.trim()}. How can I help you?`,
+          startersBn: ["শুরু করো", "আমাকে একটি পরামর্শ দাও"],
+          startersEn: ["Let's start", "Give me advice"]
+        };
+        state.customPersonalities.push(newP);
+        safeWriteJSON(STORAGE_KEYS.CUSTOM_P, state.customPersonalities);
+        closeCustom();
+        selectPersonality(newP.id);
+      });
+
+      // Clear Chat Modal
+      els.clearChatBtn.addEventListener("click", () => els.clearModal.classList.remove("hidden"));
+      els.cancelClearBtn.addEventListener("click", () => els.clearModal.classList.add("hidden"));
+      els.clearModal.addEventListener("click", (e) => {
+        if (e.target === els.clearModal) els.clearModal.classList.add("hidden");
+      });
+      els.confirmClearBtn.addEventListener("click", () => {
+        const p = getActivePersonality();
+        delete state.chats[p.id];
+        ensureChatInitialized(p);
+        els.clearModal.classList.add("hidden");
+        renderMessages();
+        showToast(isBengali() ? "চ্যাট পরিষ্কার করা হয়েছে" : "Chat cleared");
+      });
+
+      // Initialize App
+      function init() {
+        els.langSelect.value = state.settings.lang || "bn-IN";
+        applyTheme();
+        syncSpeakToggleUI();
+        renderPersonalities();
+        renderStarters();
+        renderMessages();
+        updateOrbState();
+
+        if ("speechSynthesis" in window) {
+          loadVoices();
+          window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+          window.lucide.createIcons();
+        }
+
+        if (state.waveFrame) cancelAnimationFrame(state.waveFrame);
+        drawWave();
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+      init();
+    })();
+  </script>
+</body>
+</html>
